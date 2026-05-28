@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书AI创作工作站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Playfair+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf8f5;
+  --bg-deep: #f0ebe3;
+  --fg: #2d2926;
+  --fg-muted: #8a7f76;
+  --accent: #e85d4c;
+  --accent-light: #ffefe9;
+  --accent-dark: #c94a3a;
+  --card: #ffffff;
+  --card-hover: #fffaf7;
+  --border: #ede7df;
+  --shadow-sm: 0 1px 3px rgba(45,41,38,0.04);
+  --shadow-md: 0 4px 20px rgba(45,41,38,0.06);
+  --shadow-lg: 0 12px 40px rgba(45,41,38,0.1);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --success: #4caf7d;
+  --warning: #ef9c34;
+  --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Playfair Display', 'Noto Sans SC', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== Background Decoration ===== */
+.bg-deco {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; z-index: 0; overflow: hidden;
+}
+.bg-deco::before {
+  content: ''; position: absolute;
+  top: -200px; right: -100px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(232,93,76,0.07) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.bg-deco::after {
+  content: ''; position: absolute;
+  bottom: -150px; left: -100px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(232,93,76,0.04) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* ===== Layout ===== */
+.app-shell {
+  position: relative; z-index: 1;
+  max-width: 1100px; margin: 0 auto;
+  padding: 24px 24px 60px;
+}
+
+/* ===== Header ===== */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 32px;
+  padding: 20px 28px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+}
+.header-brand {
+  display: flex; align-items: center; gap: 14px;
+}
+.header-logo {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: white;
+}
+.header-title h1 {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.header-title span {
+  font-size: 12px; color: var(--fg-muted);
+  font-weight: 400;
+}
+.status-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 16px;
+  border-radius: 50px;
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.25s ease;
+  user-select: none;
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+.status-badge.connected {
+  background: rgba(76,175,125,0.1); color: var(--success);
+}
+.status-badge.connected .status-dot { background: var(--success); }
+.status-badge.disconnected {
+  background: rgba(239,156,52,0.1); color: var(--warning);
+}
+.status-badge.disconnected .status-dot { background: var(--warning); }
+
+/* ===== Main Grid ===== */
+.main-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== Cards ===== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header h2 {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-header-icon {
+  width: 28px; height: 28px;
+  background: var(--accent-light);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.card-body { padding: 22px; }
+
+/* ===== Form Elements ===== */
+.form-group { margin-bottom: 20px; }
+.form-label {
+  display: block; font-size: 13px; font-weight: 600;
+  color: var(--fg-muted); margin-bottom: 8px;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.input-field {
+  width: 100%; padding: 14px 18px;
+  font-size: 15px;
+  font-family: var(--font-sans);
+  color: var(--fg);
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: all 0.25s ease;
+}
+.input-field:focus {
+  border-color: var(--accent);
+  background: white;
+  box-shadow: 0 0 0 4px rgba(232,93,76,0.08);
+}
+.input-field::placeholder { color: #c4bcb3; }
+
+textarea.input-field {
+  resize: vertical; min-height: 80px; max-height: 160px;
+  line-height: 1.7;
+}
+
+/* Style Selector */
+.style-selector {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.style-option {
+  position: relative;
+  cursor: pointer;
+}
+.style-option input { position: absolute; opacity: 0; }
+.style-btn {
+  display: block;
+  padding: 11px 8px;
+  text-align: center;
+  font-size: 13px; font-weight: 500;
+  color: var(--fg-muted);
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+.style-option input:checked + .style-btn,
+.style-btn:hover {
+  color: var(--fg);
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+/* Primary Button */
+.btn-primary {
+  width: 100%; padding: 16px 24px;
+  font-size: 15px; font-weight: 700;
+  font-family: var(--font-sans);
+  color: white;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+  border: none; border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative; overflow: hidden;
+  letter-spacing: 0.01em;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(232,93,76,0.35);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled {
+  opacity: 0.5; cursor: not-allowed;
+  transform: none; box-shadow: none;
+}
+.btn-primary .btn-text { position: relative; z-index: 1; }
+
+.btn-secondary {
+  width: 100%; padding: 12px 20px;
+  font-size: 14px; font-weight: 600;
+  font-family: var(--font-sans);
+  color: var(--accent); background: var(--accent-light);
+  border: 2px dashed var(--accent); border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.2s ease;
+}
+.btn-secondary:hover {
+  background: var(--accent); color: white;
+  border-style: solid;
+}
+
+/* ===== Preview Area ===== */
+.preview-section { margin-bottom: 20px; }
+.preview-label {
+  font-size: 12px; font-weight: 700;
+  color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.preview-label .count {
+  font-size: 11px; font-weight: 400; color: #bbb5ad;
+  background: var(--bg-deep); padding: 2px 8px; border-radius: 4px;
+}
+.preview-title-input {
+  font-size: 19px; font-weight: 900;
+  color: var(--fg); background: transparent;
+  border: none; outline: none; width: 100%;
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+.preview-title-input::placeholder { color: #ddd5cc; }
+.preview-content-area {
+  font-size: 14px; color: var(--fg-muted);
+  line-height: 1.85;
+  white-space: pre-wrap; word-break: break-word;
+  background: transparent; border: none; outline: none;
+  width: 100%; min-height: 180px; resize: vertical;
+  font-family: var(--font-sans);
+}
+.preview-tags {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 12px;
+}
+.tag-chip {
+  display: inline-flex; align-items: center;
+  padding: 5px 12px; font-size: 12px; font-weight: 500;
+  color: var(--accent); background: var(--accent-light);
+  border-radius: 50px;
+  cursor: default; transition: all 0.15s ease;
+}
+.tag-chip:hover {
+  background: var(--accent); color: white;
+}
+
+/* ===== Image Upload ===== */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 30px; text-align: center;
+  cursor: pointer; transition: all 0.25s ease;
+  background: var(--bg);
+}
+.upload-zone:hover {
+  border-color: var(--accent); background: var(--accent-light);
+}
+.upload-zone-icon { font-size: 36px; margin-bottom: 8px; }
+.upload-zone p { font-size: 13px; color: var(--fg-muted); }
+.image-preview-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px; margin-top: 12px;
+}
+.image-thumb {
+  position: relative; aspect-ratio: 1;
+  border-radius: var(--radius-sm); overflow: hidden;
+  border: 1px solid var(--border);
+}
+.image-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.image-thumb .remove-img {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; height: 22px;
+  background: rgba(0,0,0,0.55); color: white;
+  border: none; border-radius: 50%;
+  font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.image-thumb .remove-img:hover { background: var(--accent); }
+
+/* ===== Publish Bar ===== */
+.publish-bar {
+  display: flex; gap: 12px; align-items: stretch;
+  margin-top: 8px;
+}
+.publish-bar .btn-primary { flex: 1; }
+.btn-draft {
+  padding: 16px 20px;
+  font-size: 14px; font-weight: 600;
+  color: var(--fg-muted); background: var(--bg);
+  border: 2px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-draft:hover { border-color: var(--fg-muted); color: var(--fg); }
+
+/* ===== History Sidebar ===== */
+.history-list { max-height: 480px; overflow-y: auto; }
+.history-list::-webkit-scrollbar { width: 4px; }
+.history-list::-webkit-scrollbar-track { background: transparent; }
+.history-list::-webkit-scrollbar-thumb {
+  background: var(--border); border-radius: 4px;
+}
+.history-item {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s ease;
+}
+.history-item:last-child { border-bottom: none; }
+.history-item:hover { background: var(--bg); }
+.history-item-topic {
+  font-size: 14px; font-weight: 600; color: var(--fg);
+  margin-bottom: 4px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-item-time {
+  font-size: 11px; color: var(--fg-muted);
+}
+.history-empty {
+  padding: 48px 20px; text-align: center;
+  color: var(--fg-muted); font-size: 14px;
+}
+
+/* ===== Login Modal ===== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(44,39,35,0.5);
+  backdrop-filter: blur(8px);
+  z-index: 100; display: none;
+  align-items: center; justify-content: center;
+  animation: fade-in 0.2s ease;
+}
+.modal-overlay.active { display: flex; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-box {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 36px; max-width: 400px; width: 90%;
+  text-align: center;
+  animation: modal-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes modal-pop {
+  from { opacity: 0; transform: scale(0.92) translateY(16px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-box h3 { font-size: 18px; margin-bottom: 8px; }
+.modal-box p { font-size: 14px; color: var(--fg-muted); margin-bottom: 24px; }
+.qrcode-container {
+  width: 220px; height: 220px; margin: 0 auto 16px;
+  border-radius: var(--radius-md);
+  overflow: hidden; border: 1px solid var(--border);
+  background: white;
+}
+.qrcode-container img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ===== Toast Notification ===== */
+.toast {
+  position: fixed; top: 24px; right: 24px;
+  padding: 14px 22px; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 500;
+  color: white; z-index: 200;
+  display: flex; align-items: center; gap: 8px;
+  animation: toast-in 0.35s ease forwards;
+  box-shadow: var(--shadow-md);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.toast.success { background: var(--success); }
+.toast.error { background: var(--accent); }
+.toast.info { background: #5a8fc4; }
+
+/* ===== Loading State ===== */
+.loading-spinner {
+  display: inline-block; width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--bg) 25%, var(--bg-deep) 37%, var(--bg) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: 6px;
+}
+@keyframes skeleton-shimmer { to { background-position: -400% 0; } }
+
+.skeleton-line { height: 14px; margin-bottom: 10px; }
+.skeleton-title { height: 26px; width: 70%; margin-bottom: 14px; }
+.skeleton-body { height: 120px; }
+
+/* ===== Responsive ===== */
+@media (max-width: 600px) {
+  .app-shell { padding: 16px 12px 40px; }
+  .header { flex-direction: column; gap: 14px; text-align: center; padding: 16px 20px; }
+  .header-brand { justify-content: center; }
+  .card-body { padding: 16px; }
+  .style-selector { grid-template-columns: 1fr; }
+  .publish-bar { flex-direction: column; }
+  .btn-draft { text-align: center; }
+}
+
+/* ===== Empty State for Preview ===== */
+.empty-preview {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 320px;
+  color: var(--fg-muted); text-align: center;
+}
+.empty-preview-icon { font-size: 56px; margin-bottom: 16px; opacity: 0.35; }
+.empty-preview-text { font-size: 15px; font-weight: 500; }
+.empty-preview-hint { font-size: 13px; margin-top: 6px; opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<div class="bg-deco"></div>
+
+<div class="app-shell">
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">📕</div>
+    <div class="header-title">
+      <h1>小红书 AI 创作站</h1>
+      <span>Xiaohongshu AI Content Studio</span>
+    </div>
+  </div>
+  <div id="statusBadge" class="status-badge disconnected" onclick="checkStatus()">
+    <span class="status-dot"></span>
+    <span id="statusText">检测中...</span>
+  </div>
+</header>
+
+<!-- Main Content -->
+<div class="main-grid">
+
+  <!-- Left Panel: Input -->
+  <aside>
+    <!-- Topic Input Card -->
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <h2><span class="card-header-icon">✏️</span> 创作内容</h2>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">主题 / 关键词</label>
+          <input type="text" id="topicInput" class="input-field"
+            placeholder="例如：周末咖啡店探店、春季穿搭分享..." autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label">写作风格</label>
+          <div class="style-selector">
+            <label class="style-option">
+              <input type="radio" name="style" value="casual" checked>
+              <span class="style-btn">💬 轻松日常</span>
+            </label>
+            <label class="style-option">
+              <input type="radio" name="style" value="professional">
+              <span class="style-btn">📚 专业干货</span>
+            </label>
+            <label class="style-option">
+              <input type="radio" name="style" value="emotional">
+              <span class="style-btn">💗 情感共鸣</span>
+            </label>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="generateContent()" id="genBtn">
+          <span class="btn-text">🎨 AI 生成内容</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Image Upload Card -->
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <h2><span class="card-header-icon">🖼️</span> 配图上传</h2>
+      </div>
+      <div class="card-body">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('imageInput').click()">
+          <div class="upload-zone-icon">📤</div>
+          <p>点击或拖拽图片到此处</p>
+          <p style="margin-top:4px;font-size:12px;color:#bbb;">支持 JPG / PNG，最多 9 张</p>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" multiple hidden onchange="handleImageSelect(event)">
+        <div class="image-preview-grid" id="imagePreview"></div>
+      </div>
+    </div>
+
+    <!-- History Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2><span class="card-header-icon">🕐</span> 创作历史</h2>
+        <a href="#" onclick="loadHistory();return false;" style="font-size:12px;color:var(--accent);text-decoration:none;">刷新</a>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">暂无创作记录</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Panel: Preview & Publish -->
+  <main>
+    <div class="card">
+      <div class="card-header">
+        <h2><span class="card-header-icon">👁️</span> 内容预览 & 发布</h2>
+        <span id="charCount" style="font-size:12px;color:var(--fg-muted);"></span>
+      </div>
+      <div class="card-body">
+
+        <!-- Title -->
+        <div class="preview-section">
+          <div class="preview-label">
+            标题
+            <span class="count"><span id="titleCount">0</span>/20</span>
+          </div>
+          <input type="text" id="previewTitle" class="preview-title-input"
+            placeholder="生成后的标题会显示在这里..." maxlength="20"
+            oninput="updateCharCount()">
+
+        <!-- Content -->
+        <div class="preview-section" style="margin-top: 20px;">
+          <div class="preview-label">
+            正文
+            <span class="count"><span id="contentCount">0</span>/1000</span>
+          </div>
+          <textarea id="previewContent" class="preview-content-area"
+            placeholder="生成后的正文内容会显示在这里...&#10;&#10;你也可以直接编辑修改。"
+            maxlength="1000" oninput="updateCharCount()"></textarea>
+
+        <!-- Tags -->
+        <div class="preview-section" style="margin-top: 16px;">
+          <div class="preview-label">标签</div>
+          <div class="preview-tags" id="previewTags"></div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-preview" id="emptyPreview">
+          <div class="empty-preview-icon">🎨</div>
+          <div class="empty-preview-text">输入主题，开始 AI 创作</div>
+          <div class="empty-preview-hint">左侧输入关键词 → 点击「AI 生成内容」→ 预览并发布</div>
+        </div>
+
+        <!-- Loading Skeleton -->
+        <div id="loadingSkeleton" style="display:none;">
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-line" style="width:90%"></div>
+          <div class="skeleton skeleton-line" style="width:95%"></div>
+          <div class="skeleton skeleton-line" style="width:75%"></div>
+          <div class="skeleton skeleton-body" style="margin-top:12px"></div>
+        </div>
+
+        <!-- Publish Bar -->
+        <div class="publish-bar" id="publishBar" style="display:none;margin-top:24px;">
+          <button class="btn-primary" onclick="publishPost()" id="pubBtn">
+            <span class="btn-text">🚀 发布到小红书</span>
+          </button>
+          <button class="btn-draft" onclick="regenerateContent()">🔄 重新生成</button>
+        </div>
+
+      </div><!-- /.card-body -->
+    </div>
+  </main>
+</div>
+</div><!-- /.app-shell -->
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box">
+    <h3>🔐 扫码登录小红书</h3>
+    <p>请使用小红书 App 扫描下方二维码</p>
+    <div class="qrcode-container" id="qrcodeContainer">
+      <p style="padding-top:90px;color:var(--fg-muted)">加载中...</p>
+    </div>
+    <p style="font-size:12px;color:#bbb;">扫描完成后自动刷新状态</p>
+    <button class="btn-secondary" style="margin-top:16px;" onclick="closeLoginModal();checkStatus();">
+      我已扫码 ✓
+    </button>
+  </div>
+</div>
+
+<script>
+// ==================== State ====================
+let currentImages = [];
+let generatedData = null;
+
+// ==================== API Helpers ====================
+async function api(method, path, body = null) {
+  const opts = { method, headers: {'Content-Type': 'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/api' + path, opts);
+  return await res.json();
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  t.textContent = `${icons[type] || ''} ${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ==================== Status ====================
+async function checkStatus() {
+  const badge = document.getElementById('statusBadge');
+  const text = document.getElementById('statusText');
+  text.textContent = '检测中...';
+  badge.className = 'status-badge';
+
+  try {
+    const data = await api('GET', '/status');
+    if (data.running && data.logged_in) {
+      badge.className = 'status-badge connected';
+      text.textContent = '● 已连接 · 已登录';
+    } else if (data.running) {
+      badge.className = 'status-badge disconnected';
+      text.textContent = '● 已连接 · 未登录';
+    } else {
+      badge.className = 'status-badge disconnected';
+      text.textContent = '未连接';
+    }
+
+    // If clicked and not logged in, show login modal
+    if (!data.logged_in && data.running) {
+      // Auto show login if needed
+    }
+  } catch(e) {
+    badge.className = 'status-badge disconnected';
+    text.textContent = '服务不可用';
+  }
+}
+
+// ==================== Login Modal ====================
+function openLoginModal() {
+  document.getElementById('loginModal').classList.add('active');
+  fetchQrcode();
+}
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.remove('active');
+}
+async function fetchQrcode() {
+  const container = document.getElementById('qrcodeContainer');
+  container.innerHTML = '<p style="padding-top:90px;color:var(--fg-muted)">获取中...</p>';
+  const data = await api('GET', '/login/qrcode');
+  if (data.success && data.qrcode_data) {
+    container.innerHTML = `<img src="data:image/png;base64,${data.qrcode_data}" alt="登录二维码">`;
+  } else {
+    container.innerHTML = `<p style="padding-top:70px;color:var(--accent)">${data.message || '获取失败'}</p>`;
+  }
+}
+
+document.getElementById('statusBadge').addEventListener('click', async () => {
+  await checkStatus();
+  // Check if need login
+  try {
+    const s = await api('GET', '/status');
+    if (s.running && !s.logged_in) openLoginModal();
+  } catch(e) {}
+});
+
+// ==================== Generate Content ====================
+async function generateContent() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) {
+    showToast('请先输入创作主题', 'error');
+    document.getElementById('topicInput').focus();
+    return;
+  }
+
+  const style = document.querySelector('input[name="style"]:checked').value;
+  const btn = document.getElementById('genBtn');
+
+  // Show loading
+  btn.disabled = true;
+  btn.innerHTML = '<span class="btn-text"><span class="loading-spinner"></span> 正在创作...</span>';
+  document.getElementById('emptyPreview').style.display = 'none';
+  document.getElementById('publishBar').style.display = 'none';
+  document.getElementById('loadingSkeleton').style.display = 'block';
+
+  try {
+    const result = await api('POST', '/content/generate', { topic, style });
+    generatedData = result;
+
+    // Hide loading, show preview
+    document.getElementById('loadingSkeleton').style.display = 'none';
+    document.getElementById('publishBar').style.display = 'flex';
+
+    // Fill preview
+    document.getElementById('previewTitle').value = result.title || '';
+    document.getElementById('previewContent').value = result.content || '';
+    renderTags(result.tags || []);
+    updateCharCount();
+
+    showToast('内容生成成功！', 'success');
+    loadHistory();
+
+  } catch(e) {
+    showToast('生成失败：' + e.message, 'error');
+    document.getElementById('loadingSkeleton').style.display = 'none';
+    document.getElementById('emptyPreview').style.display = 'flex';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="btn-text">🎨 AI 生成内容</span>';
+  }
+}
+
+function regenerateContent() {
+  generateContent();
+}
+
+// ==================== Tags Render ====================
+function renderTags(tags) {
+  const el = document.getElementById('previewTags');
+  el.innerHTML = tags.map(t =>
+    `<span class="tag-chip">${t}</span>`
+  ).join('');
+}
+
+// ==================== Char Count ====================
+function updateCharCount() {
+  const title = document.getElementById('previewTitle').value;
+  const content = document.getElementById('previewContent').value;
+  document.getElementById('titleCount').textContent = title.length;
+  document.getElementById('contentCount').textContent = content.length;
+}
+
+// ==================== Images ====================
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.style.borderColor = 'var(--accent)'; });
+uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = 'var(--border)'; });
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.style.borderColor = 'var(--border)';
+  handleFiles(e.dataTransfer.files);
+});
+
+function handleImageSelect(event) {
+  handleFiles(event.target.files);
+}
+
+function handleFiles(files) {
+  const maxSize = 9;
+  for (const file of files) {
+    if (currentImages.length >= maxSize) break;
+    if (!file.type.startsWith('image/')) continue;
+    const reader = new FileReader();
+    reader.onload = e => {
+      currentImages.push(e.target.result);
+      renderImagePreviews();
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function renderImagePreviews() {
+  const el = document.getElementById('imagePreview');
+  el.innerHTML = currentImages.map((src, i) => `
+    <div class="image-thumb">
+      <img src="${src}" alt="配图${i+1}">
+      <button class="remove-img" onclick="removeImage(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function removeImage(index) {
+  currentImages.splice(index, 1);
+  renderImagePreviews();
+}
+
+// ==================== Publish ====================
+async function publishPost() {
+  const title = document.getElementById('previewTitle').value.trim();
+  const content = document.getElementById('previewContent').value.trim();
+
+  if (!title) { showToast('标题不能为空', 'error'); return; }
+  if (!content) { showToast('正文不能为空', 'error'); return; }
+
+  // Extract tags from tag chips
+  const tagChips = document.querySelectorAll('.tag-chip');
+  const tags = Array.from(tagChips).map(t => t.textContent);
+
+  const btn = document.getElementById('pubBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="btn-text"><span class="loading-spinner"></span> 发布中...</span>';
+
+  try {
+    const result = await api('POST', '/publish', { title, content, images: [], tags });
+    if (result.success) {
+      showToast('发布成功！🎉', 'success');
+    } else {
+      showToast('发布失败：' + (result.message || result.error), 'error');
+    }
+  } catch(e) {
+    showToast('发布出错：' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="btn-text">🚀 发布到小红书</span>';
+  }
+}
+
+// ==================== History ====================
+async function loadHistory() {
+  const data = await api('GET', '/history?limit=15');
+  const el = document.getElementById('historyList');
+
+  if (!data.data || data.data.length === 0) {
+    el.innerHTML = '<div class="history-empty">暂无创作记录</div>';
+    return;
+  }
+
+  el.innerHTML = data.data.map(h => `
+    <div class="history-item" onclick="loadFromHistory(${h.id})">
+      <div class="history-item-topic">${escapeHtml(h.topic)}</div>
+      <div class="history-item-time">${h.created_at} · ${h.result?.title?.substring(0,15) || ''}</div>
+    </div>
+  `).join('');
+}
+
+function loadFromHistory(id) {
+  // Find in history (we'd need to re-fetch or keep local)
+  api('GET', '/history?limit=50').then(data => {
+    const item = data.data.find(h => h.id === id);
+    if (item) {
+      document.getElementById('topicInput').value = item.topic;
+      const r = item.result;
+      generatedData = r;
+      document.getElementById('previewTitle').value = r.title || '';
+      document.getElementById('previewContent').value = r.content || '';
+      renderTags(r.tags || []);
+      updateCharCount();
+      document.getElementById('emptyPreview').style.display = 'none';
+      document.getElementById('publishBar').style.display = 'flex';
+      document.getElementById('loadingSkeleton').style.display = 'none';
+
+      // Set style radio
+      const styleRadio = document.querySelector(`input[name="style"][value="${item.style}"]`);
+      if (styleRadio) styleRadio.checked = true;
+    }
+  });
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ==================== Init ====================
+document.addEventListener('DOMContentLoaded', () => {
+  checkStatus();
+  loadHistory();
+});
+</script>
+
+</body>
+</html>

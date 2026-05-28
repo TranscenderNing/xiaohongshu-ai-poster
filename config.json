@@ -1,0 +1,23 @@
+{
+  "openai_api_key": "",
+  "mcp_url": "http://localhost:18060/mcp",
+  "default_images_count": 3,
+  "max_title_length": 20,
+  "max_content_length": 1000,
+  "max_tags_count": 10,
+  "post_interval_seconds": 60,
+  "image_style": "realistic",
+  "content_style": "casual",
+  "auto_publish": true,
+  "schedule_time": null,
+  "tags黑名单": ["广告", "推广", "代购"],
+  "content禁区": ["政治", "色情", "暴力"],
+  "image尺寸": {
+    "width": 1080,
+    "height": 1440
+  },
+  "小红书账号": {
+    "username": "",
+    "password": ""
+  }
+}
